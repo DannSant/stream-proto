@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Stream Prototype Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; padding: 20px; max-width: 900px; margin:auto; }
+    .row { display:flex; gap:12px; margin-bottom:12px; }
+    .col { flex:1; }
+    video { width:100%; max-width:720px; background:#000; }
+    .streams { margin-top:18px; }
+  </style>
+</head>
+<body>
+  <h1>Stream Prototype — Dashboard</h1>
+
+  <div class="row">
+    <input id="title" class="col" placeholder="Stream title (optional)"/>
+    <button id="create">Create stream key</button>
+  </div>
+
+  <div id="created"></div>
+
+  <div class="streams">
+    <h2>Saved Streams</h2>
+    <ul id="list"></ul>
+  </div>
+
+  <hr/>
+  <h2>Player</h2>
+  <video id="video" controls autoplay></video>
+
+<script>
+const apiBase = window.location.origin.replace(/:8080|:80$/, ':3000'); // if you open via nginx:8080, adjust to backend
+// simple helper to talk to API:
+async function api(path, method = 'GET', body) {
+  const opts = { method, headers: {} };
+  if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  const res = await fetch(apiBase + path, opts);
+  return res.json();
+}
+
+async function loadList() {
+  const list = document.getElementById('list');
+  list.innerHTML = 'Loading...';
+  try {
+    const streams = await api('/api/streams');
+    list.innerHTML = '';
+    streams.forEach(s => {
+      const li = document.createElement('li');
+      li.innerHTML = `<strong>${s.title}</strong> — key: <code>${s.key}</code>
+        <button data-key="${s.key}">Watch</button>
+        <button data-delete="${s.id}">Delete</button>`;
+      list.appendChild(li);
+    });
+  } catch(e) { list.innerText = 'Failed to load'; }
+}
+
+document.getElementById('create').addEventListener('click', async () => {
+  const title = document.getElementById('title').value;
+  const created = document.getElementById('created');
+  const res = await api('/api/streams', 'POST', { title });
+  created.innerHTML = `Created. Stream key: <code>${res.key}</code> — Use in OBS as <code>rtmp://localhost/live/${res.key}</code>`;
+  loadList();
+});
+
+document.getElementById('list').addEventListener('click', async (ev) => {
+  if (ev.target.dataset.key) {
+    const key = ev.target.dataset.key;
+    playStream(key);
+  } else if (ev.target.dataset.delete) {
+    await api('/api/streams/' + ev.target.dataset.delete, 'DELETE');
+    loadList();
+  }
+});
+
+function playStream(key) {
+  const video = document.getElementById('video');
+  const url = `http://localhost:8080/hls/${key}.m3u8`; // nginx writes HLS with the stream key filename like key.m3u8
+  if (Hls.isSupported()) {
+    const hls = new Hls();
+    hls.loadSource(url);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, ()=> video.play());
+  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = url;
+    video.addEventListener('loadedmetadata', ()=> video.play());
+  }
+}
+
+loadList();
+</script>
+</body>
+</html>

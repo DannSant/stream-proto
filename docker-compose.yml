@@ -1,0 +1,31 @@
+version: "3.9"
+
+services:
+  nginx:
+    build: ./nginx-rtmp
+    container_name: nginx-rtmp
+    ports:
+      - "1935:1935"  # RTMP
+      - "8080:8080"  # HLS / Player
+    volumes:
+      - ./hls:/hls   # persist HLS files locally
+    depends_on:
+      - backend
+    networks:
+      - streamnet
+
+  backend:
+    build: ./backend
+    container_name: stream-backend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - FIREBASE_PROJECT_ID=your_project_id
+      # add other Firebase vars if needed
+    networks:
+      - streamnet
+
+networks:
+  streamnet:
+    driver: bridge
