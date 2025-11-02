@@ -21,6 +21,10 @@ app.use('/api/streams', streamRoutes);
 const authRoutes = require('./routes/auth');
 app.use('/api/auth', authRoutes);
 
+//Add users routes
+const usersRoutes = require('./routes/users');
+app.use('/api/users', usersRoutes);
+
 // serve a tiny static dashboard / player
 app.use('/', express.static(path.join(__dirname, '..', 'player')));
 

@@ -17,12 +17,12 @@ export const ProfileInfoTab = () => {
 
     try {
       const res = await fetch(api.updateDisplayName, {
-        method: "POST",
+        method: "PUT",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${user.idToken}`,
         },
-        body: JSON.stringify({ displayName }),
+        body: JSON.stringify({ userId: user.id, newDisplayName: displayName }),
       });
 
       const data = await res.json();

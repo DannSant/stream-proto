@@ -6,5 +6,5 @@ export const api = {
   register: `${API_BASE_URL}/api/auth/register`,
   streams: `${API_BASE_URL}/api/streams`,
   streamKey: `${API_BASE_URL}/api/streams/key`,
-  updateDisplayName: `${API_BASE_URL}/api/users/update-display-name`,
+  updateDisplayName: `${API_BASE_URL}/api/users`,
 };
